@@ -22,7 +22,27 @@ router.post('/claim', async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Hadiah ini sudah diambil!' });
     }
 
-    const REWARD_AMOUNT = 2;
+    // REWARD MAPPING (Step -> Amount)
+    const REWARD_MAPPING: Record<number, number> = {
+      3: 50,    // Early Big Win
+      5: 30,
+      10: 20,
+      15: 20,
+      20: 25,
+      25: 30,
+      30: 35,
+      40: 40,
+      50: 50,
+      60: 60,
+      75: 75,
+      80: 80,
+      90: 100,
+      100: 150  // Grand Prize
+    };
+
+    // Default reward jika step tidak ada di mapping (fallback)
+    const REWARD_AMOUNT = REWARD_MAPPING[step] || 5;
+
     const newClaimedList = [...claimedList, step].join(',');
 
     const updatedUser = await prisma.user.update({
@@ -33,10 +53,11 @@ router.post('/claim', async (req: Request, res: Response) => {
       }
     });
 
-    res.json({ 
-      success: true, 
+    res.json({
+      success: true,
       puzzlePieces: updatedUser.puzzlePieces,
-      claimedBoxes: updatedUser.claimedBoxes 
+      claimedBoxes: updatedUser.claimedBoxes,
+      rewardAmount: REWARD_AMOUNT
     });
 
   } catch (error) {
