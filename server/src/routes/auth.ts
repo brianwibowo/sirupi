@@ -15,9 +15,9 @@ router.post('/login', async (req: Request, res: Response) => {
       where: { uid: uid },
       include: {
         user: {
-            include: {
-                inventory: true
-            }
+          include: {
+            inventory: true
+          }
         }
       },
     });
@@ -36,13 +36,13 @@ router.post('/login', async (req: Request, res: Response) => {
       equippedHairColor: card.user.equippedHairColor,
       equippedClothing: card.user.equippedClothing,
       equippedAccessory: card.user.equippedAccessory,
-      inventory: card.user.inventory.map(i => i.itemId),
+      inventory: card.user.inventory.map((i: any) => i.itemId),
       claimedBoxes: card.user.claimedBoxes,
     };
 
     return res.json({
-        success: true,
-        user: userData
+      success: true,
+      user: userData
     });
 
   } catch (error) {
@@ -51,16 +51,16 @@ router.post('/login', async (req: Request, res: Response) => {
 });
 
 router.post('/update-name', async (req: Request, res: Response) => {
-    const { userId, name } = req.body;
-    try {
-        await prisma.user.update({
-            where: { id: userId },
-            data: { name }
-        });
-        res.json({ success: true });
-    } catch (error) {
-        res.status(500).json({ error: 'Gagal update nama' });
-    }
+  const { userId, name } = req.body;
+  try {
+    await prisma.user.update({
+      where: { id: userId },
+      data: { name }
+    });
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ error: 'Gagal update nama' });
+  }
 });
 
 export default router;

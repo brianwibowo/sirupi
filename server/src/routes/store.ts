@@ -47,14 +47,14 @@ const ITEM_CATALOG: Record<string, { price: number, category: string }> = {
 };
 
 router.get('/', (req, res) => {
-    res.json({ success: true, catalog: ITEM_CATALOG });
+  res.json({ success: true, catalog: ITEM_CATALOG });
 });
 
 router.post('/buy', async (req: Request, res: Response) => {
   const { userId, itemId } = req.body;
-  
+
   if (!ITEM_CATALOG[itemId]) {
-      return res.status(400).json({ error: 'Barang tidak ditemukan' });
+    return res.status(400).json({ error: 'Barang tidak ditemukan' });
   }
 
   const itemInfo = ITEM_CATALOG[itemId];
@@ -68,7 +68,7 @@ router.post('/buy', async (req: Request, res: Response) => {
 
     if (!user) return res.status(404).json({ error: 'User not found' });
 
-    const alreadyOwns = user.inventory.some(i => i.itemId === itemId);
+    const alreadyOwns = user.inventory.some((i: any) => i.itemId === itemId);
     if (alreadyOwns) return res.status(400).json({ error: 'Kamu sudah punya barang ini!' });
 
     if (user.puzzlePieces < price) {
@@ -81,22 +81,22 @@ router.post('/buy', async (req: Request, res: Response) => {
         data: { puzzlePieces: { decrement: price } }
       }),
       prisma.userItem.create({
-        data: { 
-            userId: userId, 
-            itemId: itemId,
-            category: itemInfo.category
+        data: {
+          userId: userId,
+          itemId: itemId,
+          category: itemInfo.category
         }
       })
     ]);
 
     const updatedUser = await prisma.user.findUnique({
-        where: { id: userId },
-        include: { inventory: true }
+      where: { id: userId },
+      include: { inventory: true }
     });
 
     const userData = {
       ...updatedUser,
-      inventory: updatedUser?.inventory.map(i => i.itemId) || []
+      inventory: updatedUser?.inventory.map((i: any) => i.itemId) || []
     };
 
     res.json({ success: true, user: userData });
@@ -108,18 +108,18 @@ router.post('/buy', async (req: Request, res: Response) => {
 
 router.post('/equip', async (req: Request, res: Response) => {
   const { userId, itemId } = req.body;
-  
+
   const itemInfo = ITEM_CATALOG[itemId];
-  
+
   if (!itemInfo) return res.status(400).json({ error: 'Item tidak valid' });
 
   try {
     const ownership = await prisma.userItem.findUnique({
-       where: { userId_itemId: { userId, itemId } }
+      where: { userId_itemId: { userId, itemId } }
     });
-    
+
     if (itemInfo.price > 0 && !ownership) {
-        return res.status(403).json({ error: 'Kamu belum punya barang ini!' });
+      return res.status(403).json({ error: 'Kamu belum punya barang ini!' });
     }
 
     let updateData = {};

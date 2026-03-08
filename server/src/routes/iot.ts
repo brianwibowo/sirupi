@@ -11,9 +11,9 @@ router.post('/money-in', async (req: Request, res: Response) => {
   }
 
   try {
-    const result = await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx: any) => {
       let userId: number;
-      
+
       const existingCard = await tx.userCard.findUnique({
         where: { uid }
       });
@@ -34,20 +34,20 @@ router.post('/money-in', async (req: Request, res: Response) => {
             equippedAccessory: 'none'
           }
         });
-        
+
         await tx.userCard.create({
           data: {
             uid: uid,
             userId: newUser.id
           }
         });
-        
+
         userId = newUser.id;
       }
 
       const updatedUser = await tx.user.update({
         where: { id: userId },
-        data: { 
+        data: {
           balance: { increment: Number(amount_rp) },
           xp: { increment: Math.floor(Number(amount_rp) / 1000) },
           puzzlePieces: { increment: 1 }
@@ -66,7 +66,7 @@ router.post('/money-in', async (req: Request, res: Response) => {
       return { user: updatedUser, event };
     });
 
-    res.json({ 
+    res.json({
       success: true,
       message: `Saldo masuk Rp${amount_rp}`,
       amount_rp: Number(amount_rp),

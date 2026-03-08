@@ -17,12 +17,12 @@ router.get('/', async (req: Request, res: Response) => {
       take: 20,
     });
 
-    const formatted = history.map(item => ({
-        id: item.id,
-        title: 'Tabungan Masuk',
-        amount: item.amount_rp,
-        date: item.createdAt,
-        type: 'income',
+    const formatted = history.map((item: any) => ({
+      id: item.id,
+      title: 'Tabungan Masuk',
+      amount: item.amount_rp,
+      date: item.createdAt,
+      type: 'income',
     }));
 
     res.json({ success: true, data: formatted });
