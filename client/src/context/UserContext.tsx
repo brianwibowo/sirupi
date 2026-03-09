@@ -4,6 +4,7 @@
 import { MOCK_USER, User } from '@/data/mock';
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { API_URL } from '@/config';
 
 interface UserContextType {
   user: User | null;
@@ -31,34 +32,66 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
 
     const storedUser = localStorage.getItem('playbox_user');
     if (storedUser) {
-        try {
-            const parsed = JSON.parse(storedUser);
-            if (typeof parsed === 'object') {
-                setUser(parsed);
-            } else {
-                setUser({ ...MOCK_USER, name: storedUser });
-            }
-        } catch (e) {
-             setUser({ ...MOCK_USER, name: storedUser });
+      try {
+        const parsed = JSON.parse(storedUser);
+        if (typeof parsed === 'object') {
+          setUser(parsed);
+        } else {
+          setUser({ ...MOCK_USER, name: storedUser });
         }
+      } catch (e) {
+        setUser({ ...MOCK_USER, name: storedUser });
+      }
     }
     setIsLoading(false);
   }, []);
 
+  // Polling data secara otomatis setiap 5 detik agar saldo dan level update instan
+  useEffect(() => {
+    if (!user?.cardUid) return;
+
+    const interval = setInterval(async () => {
+      try {
+        const res = await fetch(`${API_URL}/api/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ uid: user.cardUid })
+        });
+        const data = await res.json();
+
+        if (data.success && data.user) {
+          // Hanya update jika ada perubahan uang, puzzle, atau data penting lainnya (mencegah kedip / re-render berlebih)
+          if (
+            data.user.balance !== user.balance ||
+            data.user.puzzlePieces !== user.puzzlePieces ||
+            data.user.xp !== user.xp ||
+            data.user.claimedBoxes !== user.claimedBoxes
+          ) {
+            updateUser(data.user);
+          }
+        }
+      } catch (error) {
+        // Abaikan pass silent jika gagal nge-poll
+      }
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, [user?.cardUid, user?.balance, user?.puzzlePieces, user?.xp, user?.claimedBoxes]);
+
   const login = (userData: any) => {
-    const mergedUser = { 
-        ...MOCK_USER, 
-        ...userData,
-        xp: userData.xp || 0,
-        puzzlePieces: userData.puzzlePieces || 0,
-        inventory: userData.inventory || [],
-        
-        equippedBase: userData.equippedBase || 'base',
-        equippedHair: userData.equippedHair || 'shortHair', 
-        equippedClothing: userData.equippedClothing || 'shirtCrewNeck',
-        equippedAccessory: userData.equippedAccessory || 'none'
+    const mergedUser = {
+      ...MOCK_USER,
+      ...userData,
+      xp: userData.xp || 0,
+      puzzlePieces: userData.puzzlePieces || 0,
+      inventory: userData.inventory || [],
+
+      equippedBase: userData.equippedBase || 'base',
+      equippedHair: userData.equippedHair || 'shortHair',
+      equippedClothing: userData.equippedClothing || 'shirtCrewNeck',
+      equippedAccessory: userData.equippedAccessory || 'none'
     };
-    
+
     setUser(mergedUser);
     localStorage.setItem('playbox_user', JSON.stringify(mergedUser));
     router.push('/');
@@ -71,17 +104,17 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateUser = (updates: Partial<User>) => {
-      setUser(prev => {
-          if (!prev) return null;
-          const updated = { ...prev, ...updates };
-          localStorage.setItem('playbox_user', JSON.stringify(updated));
-          return updated;
-      });
+    setUser(prev => {
+      if (!prev) return null;
+      const updated = { ...prev, ...updates };
+      localStorage.setItem('playbox_user', JSON.stringify(updated));
+      return updated;
+    });
   };
 
   const handleSetViewMode = (mode: 'mobile' | 'tablet' | 'desktop') => {
-      setViewMode(mode);
-      localStorage.setItem('playbox_view_mode', mode);
+    setViewMode(mode);
+    localStorage.setItem('playbox_view_mode', mode);
   }
 
   return (
